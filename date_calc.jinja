@@ -1,106 +1,80 @@
-{% set sec = states('sensor.every_sec_sensor') -%}
-
-{% if type is not defined -%}
-  {% set type = 'last_changed' -%}
-{% endif -%}
-
-{% if mode is not defined -%}
-  {% set mode = 'last' -%}
-{% endif -%}
-
-{% if type == 'state' -%}
-  {% set value = states(entity) -%}
-{% elif type == 'last_changed' -%}
-  {% set value = states[entity].last_changed -%}
-{% elif type == 'last_triggered' -%}
-  {% set value = state_attr(entity, type) -%}
-{% else -%}
-  {% set value = state_attr(entity, type) -%}
-{% endif -%}
-
-{% if value in [none, 'unknown', 'unavailable', 'none', ''] -%}
-Недоступно
-{% else -%}
-  {% set timestamp = as_timestamp(value, none) -%}
-
-  {% if timestamp is none -%}
-Недоступно
-
-  {% elif mode == 'date' -%}
-
-    {% set months = {
-      1:'января',
-      2:'февраля',
-      3:'марта',
-      4:'апреля',
-      5:'мая',
-      6:'июня',
-      7:'июля',
-      8:'августа',
-      9:'сентября',
-      10:'октября',
-      11:'ноября',
-      12:'декабря'
-    } -%}
-
-    {% set dt = as_local(as_datetime(value)) -%}
-
+{%- set sec = states('sensor.every_sec_sensor') -%}
+{%- if type is not defined -%}{%- set type = 'last_changed' -%}{%- endif -%}
+{%- if mode is not defined -%}{%- set mode = 'last' -%}{%- endif -%}
+{%- if type == 'state' -%}{%- set value = states(entity) -%}
+{%- elif type == 'last_changed' -%}{%- set value = states[entity].last_changed -%}
+{%- elif type == 'last_triggered' -%}{%- set value = state_attr(entity, type) -%}
+{%- else -%}{%- set value = state_attr(entity, type) -%}
+{%- endif -%}
+{%- if value in [none, 'unknown', 'unavailable', 'none', ''] -%}Недоступно
+{%- else -%}
+{%- set timestamp = as_timestamp(value, none) -%}
+{%- if timestamp is none -%}Недоступно
+{%- elif mode == 'date' -%}
+{%- set months = {1:'января',2:'февраля',3:'марта',4:'апреля',5:'мая',6:'июня',7:'июля',8:'августа',9:'сентября',10:'октября',11:'ноября',12:'декабря'} -%}
+{%- set dt = as_local(as_datetime(value)) -%}
 {{ dt.day }} {{ months[dt.month] }} {{ dt.year }} в {{ dt.strftime('%H:%M') }}
-
-  {% else -%}
-
-    {% set time = (as_timestamp(now()) - timestamp) | int(0) -%}
-
-    {% if time < 0 -%}
-Недоступно
-
-    {% else -%}
-
-      {% set days = time // 86400 -%}
-      {% set hours = (time % 86400) // 3600 -%}
-      {% set minutes = (time % 3600) // 60 -%}
-      {% set seconds = time % 60 -%}
-
-      {%- if days > 370 -%}
-Более года назад
-
-      {%- elif days > 185 -%}
-Более полугода назад
-
-      {%- elif days > 95 -%}
-Более трёх месяцев назад
-
-      {%- elif days > 62 -%}
-Более двух месяцев назад
-
-      {%- elif days > 28 -%}
-Более месяца назад
-
-      {%- elif days > 0 -%}
-        {%- if hours >= 23 -%}
-{{ (days + 1) | format(morph='день', as_text=false) }} назад
-        {%- else -%}
-{{ days | format(morph='день', as_text=false) }} назад
-        {%- endif -%}
-
-      {%- elif hours > 0 -%}
-        {%- if minutes >= 30 -%}
-{{ (hours + 1) | format(morph='час', as_text=false) }} назад
-        {%- else -%}
-{{ hours | format(morph='час', as_text=false) }} назад
-        {%- endif -%}
-
-      {%- elif minutes > 0 -%}
-{{ minutes | format(morph='минуту', as_text=false) }} назад
-
-      {%- else -%}
-        {%- if seconds == 0 -%}
-Только что
-        {%- else -%}
-{{ seconds | format(morph='секунду', as_text=false) }} назад
-        {%- endif -%}
-      {%- endif -%}
-
-    {%- endif -%}
-  {%- endif -%}
+{%- else -%}
+{%- set from = as_local(as_datetime(value)) %}
+{%- set to = now() %}
+{%- set diff = (from - to).total_seconds() %}
+{%- set time = diff | abs %}
+{%- if time < 59 %}
+{%- set v = (time | round) | int %}
+{%- if v == 0 %}Только что
+{%- elif diff < 0 %}{{ v | format(morph='секунду', as_text=false) }} назад
+{%- else %}Через {{ v | format(morph='секунду', as_text=false) }}
 {%- endif %}
+{%- elif time < 59 * 60 %}
+{%- set v = ((time / 60) | round) | int %}
+{%- if diff < 0 %}{{ v | format(morph='минуту', as_text=false) }} назад
+{%- else %}Через {{ v | format(morph='минуту', as_text=false) }}
+{%- endif %}
+{%- elif time < 22 * 3600 %}
+{%- set v = ((time / 3600) | round) | int %}
+{%- if diff < 0 %}{{ v | format(morph='час', as_text=false) }} назад
+{%- else %}Через {{ v | format(morph='час', as_text=false) }}
+{%- endif %}
+{%- else %}
+{%- set from_date = from.replace(hour=0, minute=0, second=0, microsecond=0) %}
+{%- set to_date = to.replace(hour=0, minute=0, second=0, microsecond=0) %}
+{%- set days = ((from_date - to_date).total_seconds() / 86400) | round | int %}
+{%- if days | abs < 5 %}
+{%- if days == -1 %}Вчера
+{%- elif days == -2 %}Позавчера
+{%- elif days == 1 %}Завтра
+{%- elif days == 2 %}Послезавтра
+{%- elif days < 0 %}{{ days | abs | format(morph='день', as_text=false) }} назад
+{%- else %}Через {{ days | format(morph='день', as_text=false) }}
+{%- endif %}
+{%- else %}
+{%- set from_week = from_date - timedelta(days=from_date.weekday()) %}
+{%- set to_week = to_date - timedelta(days=to_date.weekday()) %}
+{%- set weeks = ((from_week - to_week).total_seconds() / 604800) | round | int %}
+{%- if weeks | abs < 4 %}
+{%- if weeks == -1 %}На прошлой неделе
+{%- elif weeks == 1 %}На следующей неделе
+{%- elif weeks < 0 %}{{ weeks | abs | format(morph='неделю', as_text=false) }} назад
+{%- else %}Через {{ weeks | format(morph='неделю', as_text=false) }}
+{%- endif %}
+{%- else %}
+{%- set months_diff = ((from_date.year - to_date.year) * 12 + from_date.month - to_date.month) %}
+{%- if months_diff | abs < 11 %}
+{%- if months_diff == -1 %}В прошлом месяце
+{%- elif months_diff == 1 %}В следующем месяце
+{%- elif months_diff < 0 %}{{ months_diff | abs | format(morph='месяц', as_text=false) }} назад
+{%- else %}Через {{ months_diff | format(morph='месяц', as_text=false) }}
+{%- endif %}
+{%- else %}
+{%- set years = from_date.year - to_date.year %}
+{%- if years == -1 %}В прошлом году
+{%- elif years == 1 %}В следующем году
+{%- elif years < 0 %}{{ years | abs | format(morph='год', as_text=false) }} назад
+{%- else %}Через {{ years | format(morph='год', as_text=false) }}
+{%- endif %}
+{%- endif %}
+{%- endif %}
+{%- endif %}
+{%- endif %}
+{%- endif %}
+{%- endif -%}
