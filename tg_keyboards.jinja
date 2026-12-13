@@ -161,5 +161,69 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 [[["▶️ Запустить", "/play_all_start"]], [["◀️ Назад", "/autos"], ["🔼 Начало", "/start"]]]
 {% endmacro %}
 
+{% macro passat_buttons() %}
+[[["◀️ Назад", "/start"], ["🔄 Обновить", "/passat_update"]],
+{% if is_state('binary_sensor.passat_connection', 'on') %}
+  {% if is_state('binary_sensor.passat_engine', 'off') %}
+    [["💨 Запустить", "/passat_autostart"]]
+  {% else %}
+    [["🛑 Заглушить", "/passat_stop"]]
+  {% endif %}
+{% else %}
+  [["📡 Не в сети", "/passat_offline"]]
+{% endif %}]
+{% endmacro %}
 
+{% macro passat_info() %}
+{% if is_state('binary_sensor.passat_connection', 'off') %}
+*🚘 PASSAT*
+🔴 Автомобиль не в сети
+🔄 Последнее обновление {% set result %}{% set entity = 'sensor.passat_last_update' %}{% set type = 'state'%}{% include 'date_calc.jinja' %}{% endset %}{{ result | lower }}
+{% else %}
+{% set location = states('person.passat') %}
+{% set autostart = (states('sensor.passat_autostart_time') | float(0) * 60) | int %}
+{% set trip = (states('sensor.passat_tekushchaia_poezdka') | float(0) * 60) | int %}
+
+*🚘 PASSAT*
+📍 Местоположение: {% if location == 'not_home' %}Не дома{% elif location in ['unknown', 'unavailable'] %}Не в сети{% else %}{{ location }}{% endif %}
+{% if is_state('binary_sensor.passat_lock', 'on') %}🔒 Автомобиль закрыт{% else %}🔓 Автомобиль открыт{% endif %}
+{% if is_state('binary_sensor.passat.engine', 'on') %}{% if is_state('binary_sensor.passat_lock', 'on') %}🚀 Автозапуск: {{ autostart // 60 }}:{{ '%02d' | format(autostart % 60) }}{% else %}🟢 Двигатель запущен: {{ trip // 60 }}:{{ '%02d' | format(trip % 60) }}{% endif %}{% else %}⚫ Двигатель выключен{% endif %}
+
+*🚪 Кузов*
+{% if is_state('binary_sensor.passat_doors', 'on') %}🔴 Двери открыты{% else %}🟢 Двери закрыты{% endif %}
+{% if is_state('binary_sensor.passat_hood', 'on') %}🔴 Капот открыт{% else %}🟢 Капот закрыт{% endif %}
+{% if is_state('binary_sensor.passat_trunk', 'on') %}🔴 Багажник открыт{% else %}🟢 Багажник закрыт{% endif %}
+
+*📊 Телеметрия*
+🔋 Аккумулятор: {{ states('sensor.passat_battery') }} В
+⛽️ Состояние топлива: {{ states('sensor.passat_fuel_volume') }} Л
+🌡️ Температура салона: {{ states('sensor.passat_interior_temperature') }} °C
+📶 GSM: {{ states('sensor.passat_gsm_signal') }} %
+{% endif %}
+💰 Баланс: {{ states('sensor.passat_balance') }} ₽
+⛽ Средний расход: {{ states('sensor.passat_mid_consumption')|int(0) }} л/100 км
+🛣️ Пробег: {{ states('sensor.passat_probeg') }} км
+
+*📈 Время работы двигателя*
+{% for entity, label in [
+  ('sensor.passat_engine_on_day', 'Сегодня'),
+  ('sensor.passat_engine_on_month', 'В этом месяце'),
+  ('sensor.passat_engine_on_all_time', 'За всё время')
+] %}
+{%- set total_raw_minutes = (states(entity) | float(0)) * 60 -%}
+{%- set whole_minutes = total_raw_minutes | int -%}
+{%- set fraction = total_raw_minutes - whole_minutes -%}
+{%- if fraction >= 0.9 -%}
+  {%- set total_minutes = whole_minutes + 1 -%}
+{%- else -%}
+  {%- set total_minutes = whole_minutes -%}
+{%- endif -%}
+{%- set days = total_minutes // 1440 -%}
+{%- set hours = (total_minutes % 1440) // 60 -%}
+{%- set minutes = total_minutes % 60 -%}
+⏱️ {{ label }}: {% if total_minutes == 0 %}0 мин{% else %}{% if days > 0 %}{{ days }} д {% endif %}{% if hours > 0 %}{{ hours }} ч {% endif %}{% if minutes > 0 %}{{ minutes }} мин{% endif %}{% endif %}
+{% endfor %}
+_Актуально на {%- set m = now().strftime('%m') | int -%}
+{%- set months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'] %} {{ now().strftime('%-d') }} {{ months[m-1] }} {{ now().strftime('%Y, %H:%M') }} _
+{% endmacro %}
 
