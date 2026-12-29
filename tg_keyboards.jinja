@@ -1,5 +1,5 @@
 ################  Г Л А В Н А Я
-{% macro version() %} 1.0.39 (2026.12.13)
+{% macro version() %} 1.0.45 (2026.12.29)
 {% endmacro %}
 
 {% macro main1() %}
@@ -40,15 +40,9 @@ _Актуально на {%- set m = now().strftime('%m') | int -%}
 ################  Л Ю Д И 
 
 {% macro people_message() %}
-👨🏻 Станислав {%-if is_state('person.stanislav', 'home')%} дома 🏠{%-elif is_state('person.stanislav', 'not_home')%} находится по адресу {{state_attr('sensor.iphone_12_geocoded_location', 'Locality')}}, {{state_attr('sensor.iphone_12_geocoded_location', 'Thoroughfare')}}, {{state_attr('sensor.iphone_12_geocoded_location', 'Sub Thoroughfare')}}{%-else%} {{states('person.stanislav')[0]|lower}}{{states('person.stanislav')[1:]}}{%- endif %}
-👩🏻 Мелкая {%-if is_state('person.melkaia', 'home')%} дома 🏠{%-elif
-is_state('person.melkaia', 'not_home')%} находится по адресу {{state_attr('sensor.iphone_valeriia_geocoded_location', 'Locality' )}}, {{state_attr('sensor.iphone_valeriia_geocoded_location', 'Name' )}} {% elif states.person.melkaia.state == states.input_text.rabota_melkaia.state %} на работе  {% elif is_state('person.melkaia', 'Дом Мелкой') %} у Мамы{%- else %} {{states('person.melkaia')[0]|lower}}{{states('person.melkaia')[1:]}}{%- endif %}
-{%-if is_state('person.tioma', 'home')%}👥 Тёма дома {%- else %}{%- endif %}
-{%-if is_state('person.iulka', 'home')%}👥 Юлька дома {%- else %}{%- endif
-%}
-
-{% if states('sensor.iphone_15_pro_max_battery_level')|float(0) > 20 %}🔋 {% else %} 🪫 {%- endif -%}Заряд батареи Станислав (iPhone 15 Pro Max) *{{states('sensor.iphone_15_pro_max_battery_level')|int(0)}}%*
-{% if states('sensor.iphone_valeriia_battery_level')|float(0) > 20 %}🔋 {% else %} 🪫 {%- endif -%}Заряд батареи Мелкая (iPhone 12 Pro) *{{states('sensor.iphone_valeriia_battery_level')|int(0)}}%*
+{%- set st = 'person.stanislav' -%} {%- set mk = 'person.melkaia' -%} {%- set b_s = states('sensor.iphone_15_pro_max_battery_level')|int(-1) -%} {%- set b_m = states('sensor.iphone_valeriia_battery_level')|int(-1) -%}
+👱🏻‍♂️ Станислав {%- if is_state(st, 'home') %} дома 🏠 {%- elif is_state(st, 'not_home') %} в пути: {{state_attr('sensor.iphone_15_pro_max_geocoded_location','Locality')}}, {{state_attr('sensor.iphone_15_pro_max_geocoded_location','Thoroughfare')}}, {{state_attr('sensor.iphone_15_pro_max_geocoded_location','Sub Thoroughfare')}} {%- elif states(st) == states('input_text.rabota_stanislav') %} на работе {%- elif is_state(st, 'Дом Мелкой') %} у Мамы {%- else %} {{states(st)[0]|lower}}{{states(st)[1:]}} {%- endif %} — 🔋{{ b_s if b_s >= 0 else '—' }}%
+👩🏻 Мелкая {%- if is_state(mk, 'home') %} дома 🏠 {%- elif is_state(mk, 'not_home') %} в пути: {{state_attr('sensor.iphone_valeriia_geocoded_location','Locality')}}, {{state_attr('sensor.iphone_valeriia_geocoded_location','Name')}} {%- elif states(mk) == states('input_text.rabota_melkaia') %} на работе {%- elif is_state(mk, 'Дом Мелкой') %} у Мамы {%- else %} {{states(mk)[0]|lower}}{{states(mk)[1:]}} {%- endif %} — 🔋{{ b_m if b_m >= 0 else '—' }}%
 
 Вес Станислава: {{states('sensor.ves_stanislav')|replace(".",",")}} кг
 Вес Мелкой: {{states('sensor.ves_melkaya')|replace(".",",")}} кг
@@ -70,12 +64,17 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 ################  К Н О П К И
 
 {% macro main() %}
-[[["🛋️ Гостиная ›","/gost"],["🪟 Балкон ›","/balk"],["🛁 Ванная ›","/van"]],[["🍽️ Кухня ›","/kuh"],["🚪 Прихожая ›","/prih"],["🏘️ Подъезд ›","/pod"]],[["👫🏻 Люди ›","/peop"],["⚙️ Система ›","/sys"],["📷 Камеры ›","/cam"]],[["🤖 Сценарии ›","/autos"],["🌥️ Погода ›","/weather"],["🚘 Passat ›","/passat"]],[["🔄 Обновить","/start"],["ℹ️ О боте ›","/info"]],[["❌ Удалить","/delete"]]]
+[[["🛋️ Гостиная ›","/gost"],["🪟 Балкон ›","/balk"],["🛁 Ванная ›","/van"]],[["🍽️ Кухня ›","/kuh"],["🚪 Прихожая ›","/prih"],["🏘️ Подъезд ›","/pod"]],[["👫🏻 Люди ›","/peop"],["⚙️ Система ›","/sys"],["📷 Камеры ›","/cam"]],[["🤖 Сценарии ›","/autos"],["🌥️ Погода ›","/weather"],["🚘 Passat ›","/passat"]],[["🔄 Обновить","/start"],["🛒 Покупки ›","/shopping"],["ℹ️ О боте ›","/info"]],[["❌ Удалить","/delete"]]]
 {% endmacro %}
 
 {% macro gost() %}
-[[["💡 Лампа", "/gost_light"], ["🌙 Луна", "/gost_moon"], ["💡 Ниша", "/gost_nisha"]], [["🎨 Акцент", "/gost_aktsent"], ["🕯️ Свечи", "/gost_svechi"], ["✨ Гирлянды ›", "/gost_girliand"]], [["🔉 Акустика", "/gost_akustika"], ["📺 AppleTV ›", "/gost_atv"], ["🔊 Станция ›", "/gost_station"]], [["💨 Кондиционер", "/gost_ac"], ["📷 Камера ›", "/gost_cam"]],[["◀️ Назад", "/start"], ["🔄 Обновить", "/gost"] ]]
+[[["💡 Лампа", "/gost_light"], ["🌙 Луна", "/gost_moon"], ["💡 Ниша", "/gost_nisha"]], 
+ [["🎨 Акцент", "/gost_aktsent"], ["🕯️ Свечи", "/gost_svechi"], ["✨ Гирлянды ›", "/gost_girliand"]], 
+ [["🔉 Акустика", "/gost_akustika"], ["📺 AppleTV ›", "/gost_atv"], ["🔊 Станция ›", "/gost_station"]], 
+ [["🔊 Homepod", "/gost_homepod"], ["💨 Кондиционер", "/gost_ac"], ["📷 Камера ›", "/gost_cam"]],
+ [["◀️ Назад", "/start"], ["🔄 Обновить", "/gost"]]]
 {% endmacro %}
+
 
 {% macro gost_girliand() %}
 {% set window_on = states('switch.girlyand_window') == 'on' %}
@@ -114,7 +113,22 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 {% endmacro %}
 
 {% macro peop() %}
-[ [["📍 Станислав", "/geo_s"], ["📍 Мелкая", "/geo_m"]], [["◀️ Назад", "/start"], ["🔄 Обновить", "/peop"] ]]
+{%- set s_home = states('person.stanislav') == 'home' -%}
+{%- set m_home = states('person.melkaia') == 'home' -%}
+[
+{%- if not s_home -%}
+[["📍 Станислав", "/geo_s"]],
+{%- endif -%}
+{%- if not m_home -%}
+[["📍 Мелкая", "/geo_m"]],
+{%- endif -%}
+[["◀️ Начало", "/start"], ["❤️ Здоровье", "/health"], ["🔄 Обновить", "/peop"]]]
+{% endmacro %}
+
+
+{% macro health() %}
+[[["🔄 Обновить", "/health"]],
+[["◀️ Назад", "/peop"], ["🔼 Начало", "/start"]]]
 {% endmacro %}
 
 {% macro sys() %}
@@ -127,6 +141,10 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 
 {% macro media_control(prefix, media_entity) %}
 [[["⏮️", "/{{ prefix }}_st_prev"], {% if is_state(media_entity, 'playing') %}["⏸️", "/{{ prefix }}_st_play"]{% else %}["▶️", "/{{ prefix }}_st_play"]{% endif %}, ["⏭️", "/{{ prefix }}_st_next"]], [["🔈➖", "/{{ prefix }}_st_minus"], ["🔈➕", "/{{ prefix }}_st_plus"]], [["◀️  Назад", "/{{ prefix }}"], ["🔄 Обновить", "/{{ prefix }}_station"], ["🔼 Начало", "/start"]]]
+{% endmacro %}
+
+{% macro homepod_control(prefix, media_entity) %}
+[[["⏮️", "/{{ prefix }}_hp_prev"], {% if is_state(media_entity, 'playing') %}["⏸️", "/{{ prefix }}_hp_play"]{% else %}["▶️", "/{{ prefix }}_hp_play"]{% endif %}, ["⏭️", "/{{ prefix }}_hp_next"]], [["🔈➖", "/{{ prefix }}_hp_minus"], ["🔈➕", "/{{ prefix }}_hp_plus"]], [["◀️  Назад", "/{{ prefix }}"], ["🔄 Обновить", "/{{ prefix }}_homepod"], ["🔼 Начало", "/start"]]]
 {% endmacro %}
 
 {% macro atv() %}
@@ -142,7 +160,7 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 {% endmacro %}
 
 {% macro autos() %}
-[[["☀️ Доброе утро", "/good_morning"]], [["🌙 Спать", "/sleep"]], [["🔊 Включить музыку везде","/play_all"]], [["◀️ Назад", "/start"]]]
+[[["☀️ Доброе утро", "/good_morning"]], [["🌙 Спать", "/sleep"]],  [["🔊 Включить музыку везде (Homepod)","/play_all"]], [["◀️ Назад", "/start"]]]
 {% endmacro %}
 
 {% macro prih_domofon() %}
@@ -163,6 +181,7 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 
 {% macro passat_buttons() %}
 [[["◀️ Назад", "/start"], ["🔄 Обновить", "/passat_update"]],
+[["⛽ Заправки", "/fuel"]],
 {% if is_state('binary_sensor.passat_connection', 'on') %}
   {% if is_state('binary_sensor.passat_engine', 'off') %}
     [["💨 Запустить", "/passat_autostart"]]
@@ -182,7 +201,7 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 {% else %}
 {% set location = states('person.passat') %}
 {% set autostart = (states('sensor.passat_autostart_time') | float(0) * 60) | int %}
-{% set trip = (states('sensor.passat_tekushchaia_poezdka') | float(0) * 60) | int %}
+{% set trip = (states('sensor.passat_current_drive') | float(0) * 60) | int %}
 
 *🚘 PASSAT*
 📍 Местоположение: {% if location == 'not_home' %}Не дома{% elif location in ['unknown', 'unavailable'] %}Не в сети{% else %}{{ location }}{% endif %}
@@ -225,5 +244,6 @@ is_state('person.melkaia', 'not_home')%} находится по адресу {{
 {% endfor %}
 _Актуально на {%- set m = now().strftime('%m') | int -%}
 {%- set months = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'] %} {{ now().strftime('%-d') }} {{ months[m-1] }} {{ now().strftime('%Y, %H:%M') }} _
+
 {% endmacro %}
 
