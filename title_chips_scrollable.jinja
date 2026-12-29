@@ -5,13 +5,19 @@
       scrollbar-width: none;
       -ms-overflow-style: none;
       --chip-border-radius: 100px;
-      --chip-height: {{ chip_height | default(50) }}px;
+      --chip-height: {{ chip_height | default(45) }}px;
+      --chip-spacing: 0px;
       --chip-font-weight: {{ font_weight | default('bolder') }};
-      --chip-font-size: 15px;
+      --chip-font-size:  {{ font_weight | default('15') }}px;
       margin-top: {{ top | default(-5) }}px;
       margin-bottom: {{ bottom | default(-5) }}px;
       --primary-text-color: {{ text_color | default('initial') }};
       --chip-border-width: 0px;
+     {% if background == 'true' %}
+     {% else %}
+      --chip-background: none !important;
+     {% endif %}
+
     }
 
     ha-card > .chip-container::-webkit-scrollbar {
@@ -20,10 +26,18 @@
 
     ha-card > .chip-container > * {
       flex-shrink: 0;
+      margin-left: {{ spacing | default(-10) }}px;  /* плотная укладка чипов, подберите значение */
     }
 
+    /* первый чип не отодвигаем от края */
+    ha-card > .chip-container > *:first-child {
+      margin-left: 0;
+    }
+
+
     /* ПК / мышь */
-    @media (pointer: coarse) {
+    @media (min-width: 0px) and (max-width: 1200px) {
+
      {% if hide == 'true' %}
       ha-card > .chip-container {
           --chip-font-size: 0px;
@@ -31,3 +45,7 @@
       }
      {% else %} {% endif %}
     }
+    
+    
+    
+    
