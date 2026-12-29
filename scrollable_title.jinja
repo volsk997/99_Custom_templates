@@ -1,0 +1,32 @@
+    ha-card {
+      position: relative;
+      background: none;
+      box-shadow: none;
+    }
+    ha-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: {{ width | default(100) }}px;
+      background: var(--primary-background-color);
+      z-index: 2;
+    }
+    /* сам заголовок */
+    ha-card::after {
+      content: "{{ content | default(Content) }}";
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--primary-text-color);
+      z-index: 3;
+      white-space: nowrap;
+    }
+    ha-card > .chip-container {
+      padding-left: {{ width | default(100) }}px;
+      box-sizing: border-box;
+    }
